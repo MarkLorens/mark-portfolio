@@ -1,5 +1,6 @@
 /* Game-dev portfolio only. Two independent, non-essential behaviors:
-   - an exclusive accordion over the case-study rows (one open at a time);
+   - an exclusive accordion over the case-study rows (one open at a time,
+     the first one on load);
      videos with data-src only download once their row is first opened,
      and pause while their row is closed
    - a decorative contact-form "submit" (no backend — the real contact paths
@@ -19,30 +20,23 @@ const setVideosPlaying = (detail, playing) => {
   });
 };
 
-rows.forEach((row) => {
-  const id = row.dataset.caseToggle;
-  const detail = document.querySelector(`[data-case-detail="${id}"]`);
+const setOpen = (row, open) => {
+  const detail = document.querySelector(`[data-case-detail="${row.dataset.caseToggle}"]`);
   const sign = row.querySelector("[data-case-sign]");
   if (!detail || !sign) return;
+  detail.classList.toggle("is-open", open);
+  row.setAttribute("aria-expanded", String(open));
+  sign.textContent = open ? "−" : "+";
+  setVideosPlaying(detail, open);
+};
 
+// Always start with the first case open, whatever the markup says.
+rows.forEach((row, i) => setOpen(row, i === 0));
+
+rows.forEach((row) => {
   row.addEventListener("click", () => {
-    const opening = !detail.classList.contains("is-open");
-
-    rows.forEach((otherRow) => {
-      const otherId = otherRow.dataset.caseToggle;
-      const otherDetail = document.querySelector(`[data-case-detail="${otherId}"]`);
-      const otherSign = otherRow.querySelector("[data-case-sign]");
-      if (!otherDetail || !otherSign) return;
-      otherDetail.classList.remove("is-open");
-      otherSign.textContent = "+";
-      setVideosPlaying(otherDetail, false);
-    });
-
-    if (opening) {
-      detail.classList.add("is-open");
-      sign.textContent = "−";
-      setVideosPlaying(detail, true);
-    }
+    const opening = row.getAttribute("aria-expanded") !== "true";
+    rows.forEach((other) => setOpen(other, opening && other === row));
   });
 });
 
